@@ -10,6 +10,8 @@ import 'system_logs.dart';
 import 'recharge_panel.dart';
 import 'admin_api.dart';
 import 'teacher_details.dart';
+import 'teacher_registration_fields.dart';
+
 // رسالة بتظهر بشاشة الدخول (مثلاً: الحساب ما إله صلاحية)
 final ValueNotifier<String?> adminLoginNotice = ValueNotifier<String?>(null);
 
@@ -428,6 +430,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     final emailController = TextEditingController();
     final passwordController = TextEditingController();
     final confirmPasswordController = TextEditingController();
+    final regData = TeacherRegData(); // بيانات تسجيل المعلم الكاملة (للمعلم الجديد فقط)
+    String? studentGrade; // المرحلة الدراسية للطالب الجديد (من نفس قائمة التسجيل)
+    String studentLang = 'ar'; // لغة الدراسة المفضلة للطالب الجديد
     // تعديل حساب موجود (للسوبر أدمن فقط): كلمة مرور/إيميل جديدين (اختياري)
     final editPasswordController = TextEditingController();
     final editEmailController = TextEditingController();
@@ -460,10 +465,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                     const SizedBox(height: 12),
                     TextField(
                       controller: phoneController,
-                      decoration: const InputDecoration(labelText: 'رقم الهاتف', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: 'مع رمز الدولة، مثال: +97059XXXXXXX', border: OutlineInputBorder()),
                     ),
                     const SizedBox(height: 12),
-                    if (docId == null) ...[
+                    if (docId == null && selectedRole != 'student') ...[
                       TextField(
                         controller: emailController,
                         keyboardType: TextInputType.emailAddress,
@@ -514,15 +519,53 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                       },
                     ),
                     const SizedBox(height: 12),
-                    TextField(
-                      controller: infoController,
-                      decoration: InputDecoration(
-                        labelText: selectedRole == 'teacher'
-                            ? 'التخصصات (افصل بينها بفاصلة)'
-                            : (selectedRole == 'student' ? 'المرحلة الدراسية' : 'الوصف الوظيفي'),
-                        border: const OutlineInputBorder(),
+                    if (!((selectedRole == 'teacher' || selectedRole == 'student') && docId == null))
+                      TextField(
+                        controller: infoController,
+                        decoration: InputDecoration(
+                          labelText: selectedRole == 'teacher'
+                              ? 'التخصصات (افصل بينها بفاصلة)'
+                              : (selectedRole == 'student' ? 'المرحلة الدراسية' : 'الوصف الوظيفي'),
+                          border: const OutlineInputBorder(),
+                        ),
                       ),
-                    ),
+                    if (selectedRole == 'teacher' && docId == null)
+                      TeacherRegistrationFields(
+                        key: const ValueKey('teacherRegFields'),
+                        data: regData,
+                        onChanged: () => setDialogState(() {}),
+                      ),
+                    if (selectedRole == 'student' && docId == null) ...[
+                      DropdownButtonFormField<String>(
+                        value: studentGrade,
+                        decoration: const InputDecoration(labelText: 'المرحلة الدراسية *', border: OutlineInputBorder()),
+                        items: kTargetAges.map((g) => DropdownMenuItem<String>(value: g, child: Text(g))).toList(),
+                        onChanged: (v) => setDialogState(() => studentGrade = v),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text('لغة الدراسة المفضلة *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('العربية'),
+                            selected: studentLang == 'ar',
+                            onSelected: (_) => setDialogState(() => studentLang = 'ar'),
+                          ),
+                          ChoiceChip(
+                            label: const Text('English (انترناشونال)'),
+                            selected: studentLang == 'en',
+                            onSelected: (_) => setDialogState(() => studentLang = 'en'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'الطالب بيدخل من بوابة الطلاب برقم هاتفه (رمز SMS)، فتأكد إن الرقم صحيح وبالصيغة الدولية.',
+                        style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                    ],
                     if (docId != null && widget.isSuperAdmin) ...[
                       const SizedBox(height: 16),
                       const Divider(),
@@ -806,6 +849,39 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                       userData['canRecharge'] = false;
                     }
 
+                    if (docId == null && selectedRole == 'student') {
+                      // الطالب بيدخل برمز SMS، فحساب الدخول لازم يتربط برقم الهاتف من السيرفر (Admin SDK)
+                      final cleanPhone = phoneController.text.replaceAll(RegExp(r'[\s\-\(\)]'), '');
+                      if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(cleanPhone)) {
+                        warn('رقم الهاتف لازم يكون بالصيغة الدولية مع + ورمز الدولة، مثال: +97455XXXXXX');
+                        return;
+                      }
+                      if (studentGrade == null) {
+                        warn('اختر المرحلة الدراسية.');
+                        return;
+                      }
+                      setDialogState(() => isSaving = true);
+                      try {
+                        await callAdminApi('/api/admin/users/create-student', body: {
+                          'name': nameController.text.trim(),
+                          'phone': cleanPhone,
+                          'grade': studentGrade,
+                          'preferredLanguage': studentLang,
+                        });
+                        if (context.mounted) Navigator.pop(context);
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text('تم إنشاء حساب الطالب. بيدخل من بوابة الطلاب برقم هاتفه.'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      } catch (e) {
+                        messenger.showSnackBar(SnackBar(content: Text('فشل إنشاء الطالب: ${cleanError(e)}'), backgroundColor: Colors.red));
+                        if (context.mounted) setDialogState(() => isSaving = false);
+                      }
+                      return;
+                    }
+
                     if (docId == null) {
                       // ===== مستخدم جديد: لازم حساب دخول (Auth) + وثيقة Firestore بنفس الـ uid =====
                       final email = emailController.text.trim();
@@ -821,6 +897,38 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                       if (password != confirmPasswordController.text) {
                         warn('كلمتا المرور غير متطابقتين.');
                         return;
+                      }
+                      if (selectedRole == 'teacher') {
+                        // الهاتف لازم بصيغة دولية، لأن استرجاع كلمة المرور بالمنصة بيعتمد عليه
+                        final cleanPhone = phoneController.text.replaceAll(RegExp(r'[\s\-\(\)]'), '');
+                        if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(cleanPhone)) {
+                          warn('رقم الهاتف لازم يكون بالصيغة الدولية مع + ورمز الدولة، مثال: +97059XXXXXXX');
+                          return;
+                        }
+                        try {
+                          final dup = await FirebaseFirestore.instance
+                              .collection('users')
+                              .where('phone', isEqualTo: cleanPhone)
+                              .limit(1)
+                              .get();
+                          if (dup.docs.isNotEmpty) {
+                            warn('هذا الرقم مسجّل لمستخدم آخر.');
+                            return;
+                          }
+                        } catch (_) {
+                          // لو تعذّر فحص التكرار منكمل (القواعد/الشبكة)
+                        }
+                        phoneController.text = cleanPhone;
+                        userData['phone'] = cleanPhone;
+                        if (regData.isUploading) {
+                          warn('استنى لحد ما يخلّص رفع الملفات.');
+                          return;
+                        }
+                        final regErr = regData.validate();
+                        if (regErr != null) {
+                          warn(regErr);
+                          return;
+                        }
                       }
 
                       setDialogState(() => isSaving = true);
@@ -842,6 +950,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                         userData['accountStatus'] = 'approved';
                         if (selectedRole == 'teacher') userData['isAvailable'] = true;
                         userData['createdAt'] = FieldValue.serverTimestamp();
+                        if (selectedRole == 'teacher') {
+                          // نفس وثيقة المعلم لما بيسجل لحاله
+                          userData['uid'] = newUser.uid;
+                          userData.addAll(regData.toMap());
+                          if (!regData.approveNow) {
+                            // يدخل قيد المراجعة ويمر بمسار الاعتماد العادي
+                            userData['status'] = 'pending_approval';
+                            userData.remove('accountStatus');
+                            userData.remove('isAvailable');
+                          } else {
+                            // نفس حقول التوثيق اللي بيحطها السيرفر لما بيعتمد معلم
+                            userData['isApproved'] = true;
+                            userData['certifiedAt'] = FieldValue.serverTimestamp();
+                            userData['certifiedBy'] = FirebaseAuth.instance.currentUser?.uid;
+                          }
+                        }
 
                         try {
                           await FirebaseFirestore.instance.collection('users').doc(newUser.uid).set(userData);
@@ -1922,7 +2046,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                           ] else if (role == 'student') ...[
                                             buildStudentAdminInfo(context, docId, data),
                                           ],
-
                                           // زر تفاصيل ومستحقات المعلم (ساعات، نقاط، مستحقات)
                                           if (role == 'teacher' && !isPendingTeacher)
                                             Padding(
@@ -1945,7 +2068,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                                 ),
                                               ),
                                             ),
-
                                           const SizedBox(height: 12),
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.end,
