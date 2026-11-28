@@ -1775,63 +1775,63 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                   }
                 }
 
-                return ListView(
+                final Widget filterChips = Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilterChip(label: const Text('الكل'), selected: _userFilter == 'all', onSelected: (v) => setState(() => _userFilter = 'all')),
-                        FilterChip(label: const Text('الأدمنية (عادي + سوبر)'), selected: _userFilter == 'admins', onSelected: (v) => setState(() => _userFilter = 'admins')),
-                        FilterChip(label: const Text('طلاب'), selected: _userFilter == 'students', onSelected: (v) => setState(() => _userFilter = 'students')),
-                        FilterChip(label: const Text('معلمون عرب'), selected: _userFilter == 'teachers_ar', onSelected: (v) => setState(() => _userFilter = 'teachers_ar')),
-                        FilterChip(label: const Text('معلمون انترناشونال'), selected: _userFilter == 'teachers_en', onSelected: (v) => setState(() => _userFilter = 'teachers_en')),
-                        FilterChip(label: const Text('معلمون (كلاهما)'), selected: _userFilter == 'teachers_both', onSelected: (v) => setState(() => _userFilter = 'teachers_both')),
-                        FilterChip(label: const Text('معلمون شهادات عليا'), selected: _userFilter == 'teachers_adv', onSelected: (v) => setState(() => _userFilter = 'teachers_adv')),
-                        Badge(
-                          label: Text('$pendingTeachersCount', style: const TextStyle(color: Colors.white, fontSize: 10)),
-                          isLabelVisible: pendingTeachersCount > 0,
-                          backgroundColor: Colors.red,
-                          child: FilterChip(
-                            label: const Text('معلمين قيد المراجعة'),
-                            selected: _userFilter == 'teachers_pending',
-                            onSelected: (v) => setState(() => _userFilter = 'teachers_pending'),
-                          ),
-                        ),
-                        FilterChip(
-                          label: const Text('معلمون تجريبيون (بانتظار المقابلة)'),
-                          selected: _userFilter == 'teachers_trial',
-                          onSelected: (v) => setState(() => _userFilter = 'teachers_trial'),
-                        ),
-                        Badge(
-                          label: Text('$interviewedCount', style: const TextStyle(color: Colors.white, fontSize: 10)),
-                          isLabelVisible: interviewedCount > 0,
-                          backgroundColor: Colors.teal,
-                          child: FilterChip(
-                            label: const Text('معلمون تمت مقابلتهم'),
-                            selected: _userFilter == 'teachers_interviewed',
-                            onSelected: (v) => setState(() => _userFilter = 'teachers_interviewed'),
-                          ),
-                        ),
-                        Badge(
-                          label: Text('$updatesCount', style: const TextStyle(color: Colors.white, fontSize: 10)),
-                          isLabelVisible: updatesCount > 0,
-                          backgroundColor: Colors.purple,
-                          child: FilterChip(
-                            label: const Text('طلبات تعديل المعلمين'),
-                            selected: _userFilter == 'teachers_updates',
-                            onSelected: (v) => setState(() => _userFilter = 'teachers_updates'),
-                          ),
-                        ),
-                      ],
+                    FilterChip(label: const Text('الكل'), selected: _userFilter == 'all', onSelected: (v) => setState(() => _userFilter = 'all')),
+                    FilterChip(label: const Text('الأدمنية (عادي + سوبر)'), selected: _userFilter == 'admins', onSelected: (v) => setState(() => _userFilter = 'admins')),
+                    FilterChip(label: const Text('طلاب'), selected: _userFilter == 'students', onSelected: (v) => setState(() => _userFilter = 'students')),
+                    FilterChip(label: const Text('معلمون عرب'), selected: _userFilter == 'teachers_ar', onSelected: (v) => setState(() => _userFilter = 'teachers_ar')),
+                    FilterChip(label: const Text('معلمون انترناشونال'), selected: _userFilter == 'teachers_en', onSelected: (v) => setState(() => _userFilter = 'teachers_en')),
+                    FilterChip(label: const Text('معلمون (كلاهما)'), selected: _userFilter == 'teachers_both', onSelected: (v) => setState(() => _userFilter = 'teachers_both')),
+                    FilterChip(label: const Text('معلمون شهادات عليا'), selected: _userFilter == 'teachers_adv', onSelected: (v) => setState(() => _userFilter = 'teachers_adv')),
+                    Badge(
+                      label: Text('$pendingTeachersCount', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                      isLabelVisible: pendingTeachersCount > 0,
+                      backgroundColor: Colors.red,
+                      child: FilterChip(
+                        label: const Text('معلمين قيد المراجعة'),
+                        selected: _userFilter == 'teachers_pending',
+                        onSelected: (v) => setState(() => _userFilter = 'teachers_pending'),
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    SizedBox(
+                    FilterChip(
+                      label: const Text('معلمون تجريبيون (بانتظار المقابلة)'),
+                      selected: _userFilter == 'teachers_trial',
+                      onSelected: (v) => setState(() => _userFilter = 'teachers_trial'),
+                    ),
+                    Badge(
+                      label: Text('$interviewedCount', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                      isLabelVisible: interviewedCount > 0,
+                      backgroundColor: Colors.teal,
+                      child: FilterChip(
+                        label: const Text('معلمون تمت مقابلتهم'),
+                        selected: _userFilter == 'teachers_interviewed',
+                        onSelected: (v) => setState(() => _userFilter = 'teachers_interviewed'),
+                      ),
+                    ),
+                    Badge(
+                      label: Text('$updatesCount', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                      isLabelVisible: updatesCount > 0,
+                      backgroundColor: Colors.purple,
+                      child: FilterChip(
+                        label: const Text('طلبات تعديل المعلمين'),
+                        selected: _userFilter == 'teachers_updates',
+                        onSelected: (v) => setState(() => _userFilter = 'teachers_updates'),
+                      ),
+                    ),
+                  ],
+                );
+
+                return Column(
+                  children: [
+                    Expanded(
                       child: Builder(
                         builder: (context) {
                           if (snapshot.data!.docs.isEmpty) {
-                            return const Center(child: Text('لا يوجد مستخدمون حالياً في قاعدة البيانات.'));
+                            return ListView(children: [filterChips, const SizedBox(height: 40), const Center(child: Text('لا يوجد مستخدمون حالياً في قاعدة البيانات.'))]);
                           }
 
                           var docs = snapshot.data!.docs.where((doc) {
@@ -1885,14 +1885,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                           });
 
                           if (docs.isEmpty) {
-                            return const Center(child: Text('لا توجد نتائج مطابقة للبحث أو القسم المختار.'));
+                            return ListView(children: [filterChips, const SizedBox(height: 40), const Center(child: Text('لا توجد نتائج مطابقة للبحث أو القسم المختار.'))]);
                           }
 
                           return ListView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: docs.length,
+                            itemCount: docs.length + 1,
                             itemBuilder: (context, index) {
+                              if (index == 0) {
+                                return Padding(padding: const EdgeInsets.only(bottom: 16), child: filterChips);
+                              }
+                              index -= 1;
                               final data = docs[index].data() as Map<String, dynamic>;
                               final docId = docs[index].id;
                               final role = data['role'] ?? 'student';
