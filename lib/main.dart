@@ -11,6 +11,7 @@ import 'recharge_panel.dart';
 import 'admin_api.dart';
 import 'teacher_details.dart';
 import 'teacher_registration_fields.dart';
+import 'ui_helpers.dart';
 
 // رسالة بتظهر بشاشة الدخول (مثلاً: الحساب ما إله صلاحية)
 final ValueNotifier<String?> adminLoginNotice = ValueNotifier<String?>(null);
@@ -44,6 +45,10 @@ class LabibAdminApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF9F6EE),
       ),
       routerConfig: _router,
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }
@@ -1573,16 +1578,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildQualityAndStatsTab(),
-          _buildUserManagementTab(),
-          _buildSessionManagementTab(),
-          if (widget.canRecharge) const RechargeRequestsPanel(),
-          const AdminSupportTab(),
-          const SystemLogsTab(),
-        ],
+      body: SelectionArea(
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildQualityAndStatsTab(),
+            _buildUserManagementTab(),
+            _buildSessionManagementTab(),
+            if (widget.canRecharge) const RechargeRequestsPanel(),
+            const AdminSupportTab(),
+            const SystemLogsTab(),
+          ],
+        ),
       ),
     );
   }
@@ -1768,7 +1775,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                   }
                 }
 
-                return Column(
+                return ListView(
                   children: [
                     Wrap(
                       alignment: WrapAlignment.spaceBetween,
@@ -1820,7 +1827,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                       ],
                     ),
                     const SizedBox(height: 16),
-                    Expanded(
+                    SizedBox(
                       child: Builder(
                         builder: (context) {
                           if (snapshot.data!.docs.isEmpty) {
@@ -1882,6 +1889,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                           }
 
                           return ListView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
                             itemCount: docs.length,
                             itemBuilder: (context, index) {
                               final data = docs[index].data() as Map<String, dynamic>;
@@ -1918,14 +1927,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                     backgroundColor: role == 'teacher'
                                         ? const Color(0xFF2C3A2B)
                                         : (role == 'admin' ? Colors.purple : const Color(0xFFE07A5F)),
-                                    child: Text(role.isNotEmpty ? role[0].toUpperCase() : 'U', style: const TextStyle(color: Colors.white)),
+                                    child: Icon(role == 'teacher' ? Icons.school : (role == 'admin' ? Icons.admin_panel_settings : Icons.person), color: Colors.white, size: 20),
                                   ),
                                   title: Wrap(
                                     spacing: 8,
                                     runSpacing: 6,
                                     crossAxisAlignment: WrapCrossAlignment.center,
                                     children: [
-                                      Text('${data['name'] ?? 'مستخدم جديد'} (الدور: $role)'),
+                                      Text('${data['name'] ?? 'مستخدم جديد'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2C3A2B))),
+                                      adminStatusBadge(roleLabelAr(role), role == 'teacher' ? Colors.green : (role == 'admin' ? Colors.purple : Colors.blueGrey)),
                                       if (role == 'admin' && data['isSuperAdmin'] == true) adminStatusBadge('سوبر', Colors.orange),
                                       if (isPendingTeacher) adminStatusBadge('طلب انضمام معلم معلق ⏳', Colors.orange),
                                       if (isPendingUpdate) adminStatusBadge('طلب تعديل بيانات ⏳', Colors.purple),
@@ -1943,10 +1953,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                   ),
                                   subtitle: Wrap(
                                     spacing: 12,
+                                    runSpacing: 6,
                                     crossAxisAlignment: WrapCrossAlignment.center,
                                     children: [
-                                      Text('الهاتف: ${data['phone'] ?? 'غير محدد'}'),
-                                      if ((data['email'] ?? '').toString().isNotEmpty) Text('البريد: ${data['email']}'),
+                                      PhoneChip(phone: data['phone']?.toString(), name: (data['name'] ?? '').toString()),
+                                      if ((data['email'] ?? '').toString().isNotEmpty) LtrText(data['email'].toString(), style: const TextStyle(fontSize: 13)),
                                       if (role == 'teacher')
                                         TextButton.icon(
                                           style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 24)),
