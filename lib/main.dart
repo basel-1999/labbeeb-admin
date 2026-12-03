@@ -405,7 +405,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
       });
 
       final apiBase = await resolveApiBase();
-      final roomUrl = '$apiBase/live-session?sessionId=$sessionId&role=admin';
+      final res = await callAdminApi('/api/admin/monitor-token');
+      final roomUrl = '$apiBase/live-session?sessionId=$sessionId&role=admin#t=${res['token']}';
       html.window.open(roomUrl, '_blank');
 
     } catch (e) {
