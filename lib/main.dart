@@ -2087,6 +2087,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.end,
                                             children: [
+                                              // ✅ زر التعديل: ظاهر دائماً لأي مستخدم (تجريبي/معلّق/معتمد)
+                                              if (!(role == 'admin' && !widget.isSuperAdmin))
+                                                IconButton(
+                                                  icon: const Icon(Icons.edit, color: Colors.blue),
+                                                  tooltip: 'تعديل البيانات وكلمة المرور',
+                                                  onPressed: () => _showUserFormDialog(docId: docId, initialData: data),
+                                                ),
                                               if (isPendingUpdate) ...[
                                                 ElevatedButton.icon(
                                                   style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
@@ -2163,16 +2170,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                                 ),
                                               ] else if (role == 'admin' && !widget.isSuperAdmin) ...[
                                                 const Text('حساب إداري: التعديل والحذف للسوبر أدمن فقط', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                                              ] else ...[
-                                                IconButton(
-                                                  icon: const Icon(Icons.edit, color: Colors.blue),
-                                                  onPressed: () => _showUserFormDialog(docId: docId, initialData: data),
-                                                ),
-                                                IconButton(
-                                                  icon: const Icon(Icons.delete, color: Colors.red),
-                                                  onPressed: () => _confirmDelete(docId: docId, collection: 'users', title: data['name'] ?? 'المستخدم'),
-                                                ),
-                                              ]
+                            ] else ...[
+                          IconButton(
+                          icon: const Icon(Icons.delete, color: Colors.red),
+                onPressed: () => _confirmDelete(docId: docId, collection: 'users', title: data['name'] ?? 'المستخدم'),
+                ),
+                ]
                                             ],
                                           )
                                         ],
