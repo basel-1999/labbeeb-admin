@@ -1617,15 +1617,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
               final timerStartedAt = data['timerStartedAt'] as Timestamp?;
 
               if (data['isTrialInterview'] == true) return false; // مقابلات المعلمين ما بتنعرض هون
-              bool isCurrentlyLive = false;
-              if ((status == 'active' || status == 'in_progress' || status == 'accepted') && timerStartedAt != null) {
-                // ✨ التحقق من أن العداد بدأ ولم تمضِ عليه أكثر من 65 دقيقة
-                final startMs = timerStartedAt.toDate().millisecondsSinceEpoch;
-                final nowMs = DateTime.now().millisecondsSinceEpoch;
-                final diffMins = (nowMs - startMs) / 60000;
-                isCurrentlyLive = diffMins <= 65;
-              }
-              return isCurrentlyLive;
+              // الحصة الحية = العداد مشى والحالة شغّالة، بدون حد وقتي
+              return (status == 'active' || status == 'in_progress' || status == 'accepted') &&
+                  timerStartedAt != null;
             }).toList();
 
             final pendingRequests = allSessionDocs.where((d) => (d.data() as Map<String, dynamic>)['status'] == 'pending').length;
@@ -2270,13 +2264,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                     // ✨ كود التحقق يوضع هنا (خارج قائمة children)
                     bool isActuallyLive = false;
                     if (isLiveOrAccepted) {
-                      final dynamic rawTimer = data['timerStartedAt'];
-                      if (rawTimer is Timestamp) {
-                        final startMs = rawTimer.toDate().millisecondsSinceEpoch;
-                        final nowMs = DateTime.now().millisecondsSinceEpoch;
-                        final diffMins = (nowMs - startMs) / 60000;
-                        isActuallyLive = diffMins <= 65;
-                      }
+                      // الحصة حية طالما العداد مشى (بدون حد وقتي)
+                      isActuallyLive = data['timerStartedAt'] is Timestamp;
                     }
 
                     return Card(
